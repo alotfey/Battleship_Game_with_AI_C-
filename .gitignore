@@ -1,0 +1,12 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio and VS Code user files
+.vs/
+.vscode/
+*.user
+*.suo
+
+# macOS
+.DS_Store
