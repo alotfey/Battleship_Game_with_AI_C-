@@ -40,6 +40,34 @@ namespace CS3110_Module_8_Group3
                 return new Position(0, 0);
             }
 
+            // Target Mode:
+            foreach (KeyValuePair<int, List<Position>> opponentHits in knowledge.PreviousHits)
+            {
+                foreach (Position hit in opponentHits.Value)
+                {
+                    // Check above, below, left, and right.
+                    int[,] directions =
+                    {
+                        {0, -1},
+                        {0, 1},
+                        {-1, 0},
+                        {1, 0}
+                    };
+
+                    for (int i = 0; i < directions.GetLength(0); i++)
+                    {
+                        int x = hit.X + directions[i, 0];
+                        int y = hit.Y + directions[i, 1];
+
+                        // Only attack a valid , untried position.
+                        if (knowledge.IsAvailable(x, y))
+                        {
+                            return new Position(x, y);
+                        }
+                    }
+                }
+            }
+
             List<Position> available = new List<Position>();
             Position fallback = null;
 
