@@ -15,22 +15,19 @@
 //              that gives the battleship priority.
 // ============================================================================
 
+
+using System;
+using System.Collections.Generic;
 using Module8;
 
 namespace CS3110_Module_8_Group3
 {
-    /// <summary>
-    /// Chooses a valid position and direction for every ship and records our
-    /// own ship positions in GameKnowledge.
-    /// </summary>
     internal class ShipPlacer
     {
-        /// <summary>
-        /// Places every ship in the collection inside the grid without
-        /// overlapping, and records each position in the knowledge.
-        /// </summary>
-        /// <param name="ships">The ships to place.</param>
-        /// <param name="knowledge">The shared game knowledge.</param>
+        private readonly Random random = new Random();
+        private const int MaxAttempts = 100;
+
+        // Places the battleship first, followed by the remaining ships.
         public void PlaceShips(Ships ships, GameKnowledge knowledge)
         {
             if (ships == null || knowledge == null)
@@ -38,52 +35,121 @@ namespace CS3110_Module_8_Group3
                 return;
             }
 
-            knowledge.ClearOwnShipPositions();
+            List<Ship> orderedShips = new List<Ship>();
 
             foreach (Ship ship in ships._ships)
             {
-                PlaceAtFirstFit(ship, knowledge);
+                if (ship.ShipType == ShipTypes.Battleship)
+                {
+                    orderedShips.Insert(0, ship);
+                }
+                else
+                {
+                    orderedShips.Add(ship);
+                }
             }
+
+            for (int attempt = 0; attempt < MaxAttempts; attempt++)
+            {
+                knowledge.ClearOwnShipPositions();
+
+                bool success = true;
+                bool preferEdges = attempt < MaxAttempts / 2;
+
+                foreach (Ship ship in orderedShips)
+                {
+                    bool useEdges = preferEdges &&
+                        ship.ShipType == ShipTypes.Battleship;
+
+                    if (!PlaceRandomly(ship, knowledge, useEdges))
+                    {
+                        success = false;
+                        break;
+                    }
+                }
+
+                if (success)
+                {
+                    return;
+                }
+            }
+
+            knowledge.ClearOwnShipPositions();
+
+            throw new InvalidOperationException(
+                "Unable to place all ships on the grid.");
         }
 
-        /// <summary>
-        /// Scans the grid from the bottom row upward and places the ship at
-        /// the first position and direction where it fits.
-        /// </summary>
-        private static void PlaceAtFirstFit(Ship ship, GameKnowledge knowledge)
+        // Finds valid placements and randomly selects one.
+        private bool PlaceRandomly(Ship ship, GameKnowledge knowledge,
+            bool preferEdges)
         {
-            for (int y = knowledge.GridSize - 1; y >= 0; y--)
+            List<(int X, int Y, Direction Orientation)> validPositions =
+                new List<(int, int, Direction)>();
+
+            for (int y = 0; y < knowledge.GridSize; y++)
             {
                 for (int x = 0; x < knowledge.GridSize; x++)
                 {
-                    if (Fits(ship, x, y, Direction.Horizontal, knowledge))
+                    foreach (Direction direction in new[]
                     {
-                        Place(ship, x, y, Direction.Horizontal, knowledge);
-                        return;
-                    }
+                        Direction.Horizontal,
+                        Direction.Vertical
+                    })
+                    {
+                        if (preferEdges &&
+                            !IsEdgePlacement(x, y, direction, knowledge.GridSize))
+                        {
+                            continue;
+                        }
 
-                    if (Fits(ship, x, y, Direction.Vertical, knowledge))
-                    {
-                        Place(ship, x, y, Direction.Vertical, knowledge);
-                        return;
+                        if (Fits(ship, x, y, direction, knowledge))
+                        {
+                            validPositions.Add((x, y, direction));
+                        }
                     }
                 }
             }
+
+            if (validPositions.Count == 0)
+            {
+                return false;
+            }
+
+            var selected = validPositions[random.Next(validPositions.Count)];
+
+            Place(ship, selected.X, selected.Y,
+                selected.Orientation, knowledge);
+
+            return true;
         }
 
-        /// <summary>
-        /// Returns true when every position of the ship is inside the grid
-        /// and none of them is already used by another of our ships.
-        /// </summary>
-        private static bool Fits(Ship ship, int startX, int startY, Direction direction,
-            GameKnowledge knowledge)
+        // Checks whether a ship runs along an outside edge.
+        private static bool IsEdgePlacement(int x, int y,
+            Direction direction, int gridSize)
+        {
+            if (direction == Direction.Horizontal)
+            {
+                return y == 0 || y == gridSize - 1;
+            }
+
+            return x == 0 || x == gridSize - 1;
+        }
+
+        // Checks grid boundaries and prevents overlapping ships.
+        private static bool Fits(Ship ship, int startX, int startY,
+            Direction direction, GameKnowledge knowledge)
         {
             for (int i = 0; i < ship.Length; i++)
             {
-                int x = (direction == Direction.Horizontal) ? startX + i : startX;
-                int y = (direction == Direction.Vertical) ? startY + i : startY;
+                int x = direction == Direction.Horizontal
+                    ? startX + i : startX;
 
-                if (!knowledge.IsInsideGrid(x, y) || knowledge.IsOwnShip(x, y))
+                int y = direction == Direction.Vertical
+                    ? startY + i : startY;
+
+                if (!knowledge.IsInsideGrid(x, y) ||
+                    knowledge.IsOwnShip(x, y))
                 {
                     return false;
                 }
@@ -92,21 +158,23 @@ namespace CS3110_Module_8_Group3
             return true;
         }
 
-        /// <summary>
-        /// Places the ship and records each of its positions.
-        /// </summary>
-        private static void Place(Ship ship, int startX, int startY, Direction direction,
-            GameKnowledge knowledge)
+        // Places the ship and records its occupied coordinates.
+        private static void Place(Ship ship, int startX, int startY,
+            Direction direction, GameKnowledge knowledge)
         {
-            // Ship.Place changes the Position it receives, so it gets its own copy.
             ship.Place(new Position(startX, startY), direction);
 
             for (int i = 0; i < ship.Length; i++)
             {
-                int x = (direction == Direction.Horizontal) ? startX + i : startX;
-                int y = (direction == Direction.Vertical) ? startY + i : startY;
+                int x = direction == Direction.Horizontal
+                    ? startX + i : startX;
+
+                int y = direction == Direction.Vertical
+                    ? startY + i : startY;
+
                 knowledge.AddOwnShipPosition(x, y);
             }
         }
     }
 }
+
