@@ -28,11 +28,21 @@ namespace CS3110_Module_8_Group3
     {
         private static readonly Random Random = new Random();
 
+        // Check above, below, left, and right.
+        private static readonly int[,] Directions =
+        {
+            {0, -1},
+            {0, 1},
+            {-1, 0},
+            {1, 0}
+        };
+
         /// <summary>
         /// Chooses the next position to attack. It always returns a position.
         /// </summary>
         /// <param name="knowledge">The shared game knowledge.</param>
         /// <returns>The position to attack.</returns>
+
         public Position ChooseTarget(GameKnowledge knowledge)
         {
             if (knowledge == null)
@@ -40,29 +50,23 @@ namespace CS3110_Module_8_Group3
                 return new Position(0, 0);
             }
 
-            // Target Mode:
             foreach (KeyValuePair<int, List<Position>> opponentHits in knowledge.PreviousHits)
             {
                 if (TryConnectedHit(opponentHits.Value, knowledge, out Position target))
                 {
                     return target;
                 }
+            }
 
+            // Target Mode:
+            foreach (KeyValuePair<int, List<Position>> opponentHits in knowledge.PreviousHits)
+            {
                 foreach (Position hit in opponentHits.Value)
                 {
-                    // Check above, below, left, and right.
-                    int[,] directions =
+                    for (int i = 0; i < Directions.GetLength(0); i++)
                     {
-                        {0, -1},
-                        {0, 1},
-                        {-1, 0},
-                        {1, 0}
-                    };
-
-                    for (int i = 0; i < directions.GetLength(0); i++)
-                    {
-                        int x = hit.X + directions[i, 0];
-                        int y = hit.Y + directions[i, 1];
+                        int x = hit.X + Directions[i, 0];
+                        int y = hit.Y + Directions[i, 1];
 
                         // Only attack a valid, untried position.
                         if (knowledge.IsAvailable(x, y))
@@ -94,6 +98,21 @@ namespace CS3110_Module_8_Group3
 
             if (available.Count > 0)
             {
+                List<Position> checkerboard = new List<Position>();
+
+                foreach (Position position in available)
+                {
+                    if ((position.X + position.Y) % 2 == 0)
+                    {
+                        checkerboard.Add(position);
+                    }
+                }
+
+                if (checkerboard.Count > 0)
+                {
+                    return checkerboard[Random.Next(checkerboard.Count)];
+                }
+
                 return available[Random.Next(available.Count)];
             }
 
@@ -125,18 +144,10 @@ namespace CS3110_Module_8_Group3
                 {
                     Position current = connectedHits[i];
 
-                    int[,] directions =
+                    for (int d = 0; d < Directions.GetLength(0); d++)
                     {
-                        {0, -1},
-                        {0, 1},
-                        {-1, 0},
-                        {1, 0}
-                    };
-
-                    for (int d = 0; d < directions.GetLength(0); d++)
-                    {
-                        int x = current.X + directions[d, 0];
-                        int y = current.Y + directions[d, 1];
+                        int x = current.X + Directions[d, 0];
+                        int y = current.Y + Directions[d, 1];
 
                         if (ContainsPosition(hits, x, y) && !ContainsPosition(checkedHits, x, y))
                         {
@@ -191,13 +202,30 @@ namespace CS3110_Module_8_Group3
                         right = Math.Max(right, connected.X);
                     }
 
-                    if (knowledge.IsAvailable(left - 1, y))
+                    bool leftAvailable = knowledge.IsAvailable(left - 1, y);
+                    bool rightAvailable = knowledge.IsAvailable(right + 1, y);
+
+                    if (leftAvailable && rightAvailable)
+                    {
+                        if (Random.Next(2) == 0)
+                        {
+                            target = new Position(left - 1, y);
+                        }
+                        else
+                        {
+                            target = new Position(right + 1, y);
+                        }
+
+                        return true;
+                    }
+
+                    if (leftAvailable)
                     {
                         target = new Position(left - 1, y);
                         return true;
                     }
 
-                    if (knowledge.IsAvailable(right + 1, y))
+                    if (rightAvailable)
                     {
                         target = new Position(right + 1, y);
                         return true;
@@ -217,13 +245,30 @@ namespace CS3110_Module_8_Group3
                         bottom = Math.Max(bottom, connected.Y);
                     }
 
-                    if (knowledge.IsAvailable(x, top - 1))
+                    bool topAvailable = knowledge.IsAvailable(x, top - 1);
+                    bool bottomAvailable = knowledge.IsAvailable(x, bottom + 1);
+
+                    if (topAvailable && bottomAvailable)
+                    {
+                        if (Random.Next(2) == 0)
+                        {
+                            target = new Position(x, top - 1);
+                        }
+                        else
+                        {
+                            target = new Position(x, bottom + 1);
+                        }
+
+                        return true;
+                    }
+
+                    if (topAvailable)
                     {
                         target = new Position(x, top - 1);
                         return true;
                     }
 
-                    if (knowledge.IsAvailable(x, bottom + 1))
+                    if (bottomAvailable)
                     {
                         target = new Position(x, bottom + 1);
                         return true;
