@@ -12,8 +12,14 @@
 //              call to the class that owns that job: ShipPlacer places the
 //              ships, AttackSelector chooses the target, and GameKnowledge
 //              remembers what has happened in the game.
+//
+//              Safety net: the test rig removes a player that crashes or
+//              returns an invalid placement. If ShipPlacer fails for any
+//              reason, this class places the ships in order, which is the
+//              fallback placement from the group design document.
 // ============================================================================
 
+using System;
 using System.Collections.Generic;
 using Module8;
 
@@ -62,7 +68,21 @@ namespace CS3110_Module_8_Group3
         public void StartNewGame(int playerIndex, int gridSize, Ships ships)
         {
             knowledge.Reset(playerIndex, gridSize, ships);
-            placer.PlaceShips(ships, knowledge);
+
+            try
+            {
+                placer.PlaceShips(ships, knowledge);
+            }
+            catch (Exception)
+            {
+                // A crash would remove our player from the game, so the
+                // ordered placement below takes over.
+            }
+
+            if (!IsPlacementValid(ships, gridSize))
+            {
+                PlaceShipsInOrder(ships, gridSize);
+            }
 
             // Read the final positions back from the ships, so the knowledge
             // knows exactly where our battleship is.
@@ -80,6 +100,122 @@ namespace CS3110_Module_8_Group3
             // The selector always returns a position. This check only makes
             // sure that the test rig never receives null.
             return target ?? new Position(0, 0);
+        }
+
+        /// <summary>
+        /// Checks the placement the same way the test rig does: every ship
+        /// has positions, every position is inside the grid, and no two
+        /// ships share a position.
+        /// </summary>
+        private static bool IsPlacementValid(Ships ships, int gridSize)
+        {
+            if (ships == null)
+            {
+                return true;
+            }
+
+            HashSet<string> used = new HashSet<string>();
+
+            foreach (Ship ship in ships._ships)
+            {
+                Position[] positions = ship.Positions;
+                if (positions == null || positions.Length != ship.Length)
+                {
+                    return false;
+                }
+
+                foreach (Position position in positions)
+                {
+                    bool insideGrid = position.X >= 0 && position.X < gridSize
+                        && position.Y >= 0 && position.Y < gridSize;
+
+                    // Add returns false when another ship already uses the position.
+                    if (!insideGrid || !used.Add(GameKnowledge.ToKey(position.X, position.Y)))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// The fallback placement from the group design document. It places
+        /// the ships from longest to shortest, each at the first position
+        /// where it fits, scanning from the bottom row upward.
+        /// </summary>
+        private static void PlaceShipsInOrder(Ships ships, int gridSize)
+        {
+            if (ships == null)
+            {
+                return;
+            }
+
+            List<Ship> ordered = new List<Ship>(ships._ships);
+            ordered.Sort((first, second) => second.Length.CompareTo(first.Length));
+
+            HashSet<string> used = new HashSet<string>();
+
+            foreach (Ship ship in ordered)
+            {
+                ship.Reset();
+                PlaceAtFirstFit(ship, gridSize, used);
+            }
+        }
+
+        /// <summary>
+        /// Places one ship at the first position and direction where it fits
+        /// and marks its positions as used.
+        /// </summary>
+        private static void PlaceAtFirstFit(Ship ship, int gridSize, HashSet<string> used)
+        {
+            Direction[] directions = { Direction.Horizontal, Direction.Vertical };
+
+            for (int y = gridSize - 1; y >= 0; y--)
+            {
+                for (int x = 0; x < gridSize; x++)
+                {
+                    foreach (Direction direction in directions)
+                    {
+                        if (!Fits(ship, x, y, direction, gridSize, used))
+                        {
+                            continue;
+                        }
+
+                        // Ship.Place changes the Position it receives, so it gets its own copy.
+                        ship.Place(new Position(x, y), direction);
+
+                        foreach (Position position in ship.Positions)
+                        {
+                            used.Add(GameKnowledge.ToKey(position.X, position.Y));
+                        }
+                        return;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Returns true when the whole ship is inside the grid and does not
+        /// touch a position that another ship already uses.
+        /// </summary>
+        private static bool Fits(Ship ship, int startX, int startY, Direction direction,
+            int gridSize, HashSet<string> used)
+        {
+            for (int i = 0; i < ship.Length; i++)
+            {
+                int x = (direction == Direction.Horizontal) ? startX + i : startX;
+                int y = (direction == Direction.Vertical) ? startY + i : startY;
+
+                bool insideGrid = x >= 0 && x < gridSize && y >= 0 && y < gridSize;
+                if (!insideGrid || used.Contains(GameKnowledge.ToKey(x, y)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>

@@ -19,6 +19,11 @@
 //              battleship decides elimination, and an opponent's ship can
 //              share a position with one of our smaller ships, so avoiding
 //              all of our own ships left those opponent ships unreachable.
+//
+//              Last resort rule: when every other position on the grid has
+//              been attacked, the positions of our own battleship become
+//              available too. Without this rule a game could go on forever,
+//              because an opponent's battleship can lie under our own.
 // ============================================================================
 
 using System.Collections.Generic;
@@ -138,10 +143,44 @@ namespace CS3110_Module_8_Group3
         /// grid, not attacked before, and not part of our own battleship.
         /// Our smaller ships are allowed as targets, because losing them does
         /// not eliminate us and an opponent's ship can be on the same position.
+        /// As a last resort, when no other position is left on the grid, the
+        /// positions of our own battleship are allowed as well, so that the
+        /// game can always come to an end.
         /// </summary>
         public bool IsAvailable(int x, int y)
         {
-            return IsInsideGrid(x, y) && !IsAttacked(x, y) && !IsOwnBattleship(x, y);
+            if (!IsInsideGrid(x, y) || IsAttacked(x, y))
+            {
+                return false;
+            }
+
+            if (!IsOwnBattleship(x, y))
+            {
+                return true;
+            }
+
+            return !HasSafeTarget();
+        }
+
+        /// <summary>
+        /// Returns true while at least one position is left that has not been
+        /// attacked and is not part of our own battleship.
+        /// </summary>
+        public bool HasSafeTarget()
+        {
+            // Count the positions of our battleship that are still untouched.
+            int untouchedBattleship = 0;
+            foreach (string key in OwnBattleshipPositions)
+            {
+                if (!AttackedPositions.Contains(key))
+                {
+                    untouchedBattleship++;
+                }
+            }
+
+            int totalPositions = GridSize * GridSize;
+            int safeTargets = totalPositions - AttackedPositions.Count - untouchedBattleship;
+            return safeTargets > 0;
         }
 
         /// <summary>Records one position of our own ships.</summary>
