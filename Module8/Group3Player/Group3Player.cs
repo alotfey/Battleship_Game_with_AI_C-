@@ -5,8 +5,8 @@
 // Group:       Group 3 (Arnaldo Cruz-Sosa, Caleb Kequom, Ahmed Lotfey)
 // Instructor:  Dr. Jessica Schwartz
 // Course:      CS3110 - C# Programming, Baker College
-// Assignment:  Group Programming Assignment - Group Preliminary Game
-// Date:        December 6, 2026
+// Assignment:  Group Programming Assignment - Group Final Game
+// Date:        December 13, 2026
 // Description: The Group 3 AI player. It is the only class that the test rig
 //              sees. It implements the IPlayer interface and passes each
 //              call to the class that owns that job: ShipPlacer places the
@@ -63,6 +63,10 @@ namespace CS3110_Module_8_Group3
         {
             knowledge.Reset(playerIndex, gridSize, ships);
             placer.PlaceShips(ships, knowledge);
+
+            // Read the final positions back from the ships, so the knowledge
+            // knows exactly where our battleship is.
+            knowledge.RecordOwnShips(ships);
         }
 
         /// <summary>

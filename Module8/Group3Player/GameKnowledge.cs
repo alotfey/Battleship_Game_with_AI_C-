@@ -5,13 +5,20 @@
 // Group:       Group 3 (Arnaldo Cruz-Sosa, Caleb Kequom, Ahmed Lotfey)
 // Instructor:  Dr. Jessica Schwartz
 // Course:      CS3110 - C# Programming, Baker College
-// Assignment:  Group Programming Assignment - Group Preliminary Game
-// Date:        December 6, 2026
+// Assignment:  Group Programming Assignment - Group Final Game
+// Date:        December 13, 2026
 // Description: The shared memory of the Group 3 player. It stores where our
-//              own ships are, every position that has been attacked, the
-//              open hits on each opponent, the players still in the game,
-//              and the length of each ship type. StartNewGame resets it and
-//              SetAttackResults updates it after every shot.
+//              own ships are, where our own battleship is, every position
+//              that has been attacked, the open hits on each opponent, the
+//              players still in the game, and the length of each ship type.
+//              StartNewGame resets it and SetAttackResults updates it after
+//              every shot.
+//
+//              Change from the preliminary game: a position is now available
+//              as a target unless it holds our own battleship. Only the
+//              battleship decides elimination, and an opponent's ship can
+//              share a position with one of our smaller ships, so avoiding
+//              all of our own ships left those opponent ships unreachable.
 // ============================================================================
 
 using System.Collections.Generic;
@@ -34,6 +41,12 @@ namespace CS3110_Module_8_Group3
 
         /// <summary>Keys of the positions occupied by our own ships.</summary>
         public HashSet<string> OwnShipPositions { get; } = new HashSet<string>();
+
+        /// <summary>
+        /// Keys of the positions occupied by our own battleship. These are
+        /// the only positions that our player must never attack.
+        /// </summary>
+        public HashSet<string> OwnBattleshipPositions { get; } = new HashSet<string>();
 
         /// <summary>
         /// Keys of every position that any player has fired at. One set is
@@ -68,6 +81,7 @@ namespace CS3110_Module_8_Group3
             GridSize = gridSize;
 
             OwnShipPositions.Clear();
+            OwnBattleshipPositions.Clear();
             AttackedPositions.Clear();
             PreviousHits.Clear();
             ActivePlayers.Clear();
@@ -113,13 +127,21 @@ namespace CS3110_Module_8_Group3
             return OwnShipPositions.Contains(ToKey(x, y));
         }
 
+        /// <summary>Returns true when our own battleship is on the position.</summary>
+        public bool IsOwnBattleship(int x, int y)
+        {
+            return OwnBattleshipPositions.Contains(ToKey(x, y));
+        }
+
         /// <summary>
         /// Returns true when the position is a legal new target: inside the
-        /// grid, not attacked before, and not one of our own ships.
+        /// grid, not attacked before, and not part of our own battleship.
+        /// Our smaller ships are allowed as targets, because losing them does
+        /// not eliminate us and an opponent's ship can be on the same position.
         /// </summary>
         public bool IsAvailable(int x, int y)
         {
-            return IsInsideGrid(x, y) && !IsAttacked(x, y) && !IsOwnShip(x, y);
+            return IsInsideGrid(x, y) && !IsAttacked(x, y) && !IsOwnBattleship(x, y);
         }
 
         /// <summary>Records one position of our own ships.</summary>
@@ -135,6 +157,47 @@ namespace CS3110_Module_8_Group3
         public void ClearOwnShipPositions()
         {
             OwnShipPositions.Clear();
+            OwnBattleshipPositions.Clear();
+        }
+
+        /// <summary>
+        /// Reads the final positions of our ships after they are placed. It
+        /// rebuilds our own ship positions from the ships themselves, so the
+        /// knowledge always matches what the test rig sees, and it records
+        /// which of those positions belong to our battleship.
+        /// </summary>
+        /// <param name="ships">Our ships after ShipPlacer has placed them.</param>
+        public void RecordOwnShips(Ships ships)
+        {
+            if (ships == null)
+            {
+                return;
+            }
+
+            OwnShipPositions.Clear();
+            OwnBattleshipPositions.Clear();
+
+            foreach (Ship ship in ships._ships)
+            {
+                Position[] positions = ship.Positions;
+                if (positions == null)
+                {
+                    continue;
+                }
+
+                foreach (Position position in positions)
+                {
+                    string key = ToKey(position.X, position.Y);
+                    OwnShipPositions.Add(key);
+
+                    // The test rig eliminates a player when its Battleship
+                    // object is sunk, so the same test is used here.
+                    if (ship is Battleship)
+                    {
+                        OwnBattleshipPositions.Add(key);
+                    }
+                }
+            }
         }
 
         /// <summary>
