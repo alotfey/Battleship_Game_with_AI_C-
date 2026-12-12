@@ -1,18 +1,16 @@
 // ============================================================================
 // Program:     Multiplayer Battleship Game with AI -- Group 3 Player
 // File:        ShipPlacer.cs
-// Author:      Ahmed Lotfey (baseline version)
+// Author:      Arnaldo Cruz-Sosa (Ahmed Lotfey - baseline version)
 // Group:       Group 3 (Arnaldo Cruz-Sosa, Caleb Kequom, Ahmed Lotfey)
 // Instructor:  Dr. Jessica Schwartz
 // Course:      CS3110 - C# Programming, Baker College
-// Assignment:  Group Programming Assignment - Group Preliminary Game
-// Date:        December 6, 2026
-// Description: Places the ships of the Group 3 player. This baseline version
-//              uses the ordered placement from the group design document: it
-//              places each ship at the first position where it fits. It is
-//              always valid, so the player runs in the test rig. Arnaldo
-//              replaces the body of PlaceShips with the random placement
-//              that gives the battleship priority.
+// Assignment:  Group Programming Assignment - Group Final Game
+// Date:        December 12, 2026
+// Description: Randomly places ships within the grid without overlapping.
+//              Places the battleship first with a preference for grid edges.
+//              Retries unsuccessful placements and falls back to unrestricted
+//              random placement when necessary.
 // ============================================================================
 
 
