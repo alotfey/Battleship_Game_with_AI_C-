@@ -1,18 +1,23 @@
 // ============================================================================
 // Program:     Multiplayer Battleship Game with AI -- Group 3 Player
 // File:        AttackSelector.cs
-// Author:      Ahmed Lotfey (baseline version)
+// Author:      Caleb Kequom (Group Final Game)
 // Group:       Group 3 (Arnaldo Cruz-Sosa, Caleb Kequom, Ahmed Lotfey)
 // Instructor:  Dr. Jessica Schwartz
 // Course:      CS3110 - C# Programming, Baker College
 // Assignment:  Group Programming Assignment - Group Preliminary Game
 // Date:        December 6, 2026
-// Description: Chooses the position that the Group 3 player attacks. This
-//              baseline version selects a random position that has not been
-//              attacked and does not contain one of our own ships. It never
-//              repeats a shot, so the player runs in the test rig. Caleb
-//              replaces the body of ChooseTarget with the Hunt and Target
-//              algorithm from the group design document.
+// Description: Improved the algorithm by adding a Hunt and Target strategy to make
+//              attacks more intelligent. Hunt mode uses a checkerboard pattern
+//              to randomly select available positions, improving the chances of
+//              finding ships. In target mode hits, after the attack hits an opponent's ship,
+//              the algorithm checks the adjacent positions to locate the rest of the ship.
+//              Line following was added so that when multiple connected hits are found, the
+//              algorithm identifies the ship's horizontal or vertical direction and
+//              targets the remaining positions at either end. Target selection was also
+//              improved so that when both ends of a connected ship are available,
+//              the algorithm randomly chooses one. If only one end is available,
+//              it targets that position.
 // ============================================================================
 
 using System;
