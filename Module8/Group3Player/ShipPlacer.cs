@@ -8,7 +8,8 @@
 // Assignment:  Group Programming Assignment - Group Final Game
 // Date:        December 12, 2026
 // Description: Randomly places ships within the grid without overlapping.
-//              Places the battleship first with a preference for grid edges.
+//              Places the battleship first with a preference for the left,
+//              right, and bottom edges, away from the top two rows.
 //              Retries unsuccessful placements and falls back to unrestricted
 //              random placement when necessary.
 // ============================================================================
@@ -24,6 +25,10 @@ namespace CS3110_Module_8_Group3
     {
         private readonly Random random = new Random();
         private const int MaxAttempts = 100;
+
+        // Sequential players attack the top rows first, so the battleship
+        // is kept out of this many rows at the top of the grid.
+        private const int TopRowsToAvoid = 2;
 
         // Places the battleship first, followed by the remaining ships.
         public void PlaceShips(Ships ships, GameKnowledge knowledge)
@@ -122,16 +127,18 @@ namespace CS3110_Module_8_Group3
             return true;
         }
 
-        // Checks whether a ship runs along an outside edge.
+        // Checks whether a ship runs along the left, right, or bottom edge
+        // and stays out of the top rows. The top edge is not used.
         private static bool IsEdgePlacement(int x, int y,
             Direction direction, int gridSize)
         {
             if (direction == Direction.Horizontal)
             {
-                return y == 0 || y == gridSize - 1;
+                return y == gridSize - 1;
             }
 
-            return x == 0 || x == gridSize - 1;
+            // A vertical ship starts at y and runs downward.
+            return (x == 0 || x == gridSize - 1) && y >= TopRowsToAvoid;
         }
 
         // Checks grid boundaries and prevents overlapping ships.
