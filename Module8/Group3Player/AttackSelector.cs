@@ -5,8 +5,8 @@
 // Group:       Group 3 (Arnaldo Cruz-Sosa, Caleb Kequom, Ahmed Lotfey)
 // Instructor:  Dr. Jessica Schwartz
 // Course:      CS3110 - C# Programming, Baker College
-// Assignment:  Group Programming Assignment - Group Preliminary Game
-// Date:        December 6, 2026
+// Assignment:  Group Programming Assignment - Group Final Game
+// Date:        December 12, 2026
 // Description: Improved the algorithm by adding a Hunt and Target strategy to make
 //              attacks more intelligent. Hunt mode uses a checkerboard pattern
 //              to randomly select available positions, improving the chances of
